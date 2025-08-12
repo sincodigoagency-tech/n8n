@@ -1,4 +1,4 @@
-import { watch, computed, ref } from 'vue';
+import { watch, computed, ref, shallowRef } from 'vue';
 import { type IExecutionResponse } from '@/Interface';
 import { Workflow, type IRunExecutionData } from 'n8n-workflow';
 import { useWorkflowsStore } from '@/stores/workflows.store';
@@ -15,8 +15,8 @@ export function useLogsExecutionData() {
 	const workflowsStore = useWorkflowsStore();
 	const toast = useToast();
 
-	const execData = ref<IExecutionResponse | undefined>();
-	const subWorkflowExecData = ref<Record<string, IRunExecutionData>>({});
+	const execData = shallowRef<IExecutionResponse | undefined>();
+	const subWorkflowExecData = shallowRef<Record<string, IRunExecutionData>>({});
 	const subWorkflows = ref<Record<string, Workflow>>({});
 
 	const workflow = computed(() =>
@@ -84,7 +84,7 @@ export function useLogsExecutionData() {
 				throw Error('Data is missing');
 			}
 
-			subWorkflowExecData.value[locator.executionId] = data;
+			subWorkflowExecData.value = { ...subWorkflowExecData.value, [locator.executionId]: data };
 			subWorkflows.value[locator.workflowId] = new Workflow({
 				...subExecution.workflowData,
 				nodeTypes: workflowsStore.getNodeTypes(),

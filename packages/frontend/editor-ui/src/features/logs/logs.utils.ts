@@ -26,19 +26,24 @@ function getConsumedTokens(task: ITaskData): LlmTokenUsageData {
 		return emptyTokenUsageData;
 	}
 
-	const tokenUsage = Object.values(task.data)
-		.flat()
-		.flat()
-		.reduce<LlmTokenUsageData>((acc, curr) => {
-			const tokenUsageData = curr?.json?.tokenUsage ?? curr?.json?.tokenUsageEstimate;
+	let tokenUsage = emptyTokenUsageData;
 
-			if (!tokenUsageData) return acc;
+	for (const runDataForNode of Object.values(task.data)) {
+		for (const taskList of runDataForNode) {
+			if (!taskList) continue;
 
-			return addTokenUsageData(acc, {
-				...(tokenUsageData as Omit<LlmTokenUsageData, 'isEstimate'>),
-				isEstimate: !!curr?.json.tokenUsageEstimate,
-			});
-		}, emptyTokenUsageData);
+			for (const task of taskList) {
+				const tokenUsageData = task?.json?.tokenUsage ?? task?.json?.tokenUsageEstimate;
+
+				if (!tokenUsageData) continue;
+
+				tokenUsage = addTokenUsageData(tokenUsage, {
+					...(tokenUsageData as Omit<LlmTokenUsageData, 'isEstimate'>),
+					isEstimate: !!task?.json.tokenUsageEstimate,
+				});
+			}
+		}
+	}
 
 	return tokenUsage;
 }
